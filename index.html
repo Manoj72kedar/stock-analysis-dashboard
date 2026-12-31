@@ -1,0 +1,108 @@
+
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Analysis Dashboard</title>
+<style>
+body {
+  margin: 0;
+  padding: 20px;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+h1 { color: #38bdf8; }
+.controls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+input, button {
+  padding: 11px;
+  border-radius: 6px;
+  border: 1px solid #475569;
+}
+button {
+  background: #0284c7;
+  color: white;
+  cursor: pointer;
+}
+.table-wrap {
+  overflow-x: auto;
+  background: #1e293b;
+}
+table {
+  border-collapse: collapse;
+  min-width: 1800px;
+  width: 100%;
+}
+th, td {
+  padding: 12px;
+  border: 1px solid #475569;
+  white-space: nowrap;
+  text-align: center;
+}
+th { background: #075985; }
+tr:nth-child(even) { background: #263449; }
+#status { color: #facc15; margin: 15px 0; }
+</style>
+</head>
+<body>
+
+<h1>📊 Stock Analysis Dashboard</h1>
+<p>NSE + BSE | Bhavcopy | Demand & Supply Analysis</p>
+
+<div class="controls">
+  <input type="date" id="date">
+  <button onclick="loadData()">Load Data</button>
+  <button onclick="location.reload()">Refresh</button>
+</div>
+
+<div id="status">डेटाची वाट पाहत आहे...</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>DATE</th>
+<th>EXCHANGE</th>
+<th>STOCK NAME</th>
+<th>SYMBOL</th>
+<th>SERIES</th>
+<th>SECTOR</th>
+<th>MARKET CAP</th>
+<th>CMP</th>
+<th>TREND</th>
+<th>OPEN</th>
+<th>HIGH</th>
+<th>LOW</th>
+<th>CLOSE</th>
+<th>VOLUME</th>
+<th>DELIVERY QTY</th>
+<th>DELIVERY %</th>
+<th>DEMAND DATE</th>
+<th>DEMAND PRICE</th>
+<th>SUPPLY DATE</th>
+<th>SUPPLY PRICE</th>
+<th>FII %</th>
+<th>DII %</th>
+</tr>
+</thead>
+<tbody id="stockData">
+<tr><td colspan="22">Google Sheets जोडणे बाकी आहे.</td></tr>
+</tbody>
+</table>
+</div>
+
+<script>
+function loadData() {
+  document.getElementById("status").innerText =
+    "Google Sheets कनेक्शन जोडणे बाकी आहे.";
+}
+</script>
+
+</body>
+</html>
