@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stock Analysis Dashboard</title>
+
 <style>
 body {
   margin: 0;
@@ -50,6 +51,7 @@ tr:nth-child(even) { background: #263449; }
 #status { color: #facc15; margin: 15px 0; }
 </style>
 </head>
+
 <body>
 
 <h1>📊 Stock Analysis Dashboard</h1>
@@ -58,10 +60,10 @@ tr:nth-child(even) { background: #263449; }
 <div class="controls">
   <input type="date" id="date">
   <button onclick="loadData()">Load Data</button>
-  <button onclick="location.reload()">Refresh</button>
+  <button onclick="loadData()">Refresh</button>
 </div>
 
-<div id="status">डेटाची वाट पाहत आहे...</div>
+<div id="status">Google Sheets शी कनेक्शन सुरू होत आहे...</div>
 
 <div class="table-wrap">
 <table>
@@ -91,18 +93,166 @@ tr:nth-child(even) { background: #263449; }
 <th>DII %</th>
 </tr>
 </thead>
+
 <tbody id="stockData">
-<tr><td colspan="22">Google Sheets जोडणे बाकी आहे.</td></tr>
+<tr><td colspan="22">Loading...</td></tr>
 </tbody>
 </table>
 </div>
 
 <script>
-function loadData() {
-  document.getElementById("status").innerText =
-    "Google Sheets कनेक्शन जोडणे बाकी आहे.";
-}
-</script>
 
+const API_URL =
+"https://script.google.com/macros/s/AKfycbwdv4RflhQfmgtE6aLNGMb5hAIGjFSVZxh9qKC-ayYl-CQa_fBLORuZGCZN_y6ikbdS/exec";
+
+function safe(value) {
+  if (value === null || value === undefined || value === "") {
+    return "-";
+  }
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+function getZone(zones, symbol, type) {
+  const matches = zones.filter(z =>
+    String(z.Symbol).toUpperCase() === String(symbol).toUpperCase() &&
+    String(z["Zone Type"]).toUpperCase().includes(type)
+  );
+
+  return matches.length ? matches[matches.length - 1] : {};
+}
+
+function getFiiDii(rows, category) {
+  const found = rows.find(r =>
+    String(r.Category).toUpperCase().includes(category)
+  );
+
+  return found && found.Percentage !== undefined
+    ? found.Percentage
+    : "-";
+}
+
+function renderData(data) {
+
+  const tbody = document.getElementById("stockData");
+
+  if (!data || !data.success) {
+    throw new Error(data && data.error ? data.error : "Invalid API data");
+  }
+
+  const stocks = data.bhavcopy || [];
+  const zones = data.demandSupply || [];
+  const fiiRows = data.fiiDii || [];
+
+  if (stocks.length === 0) {
+    tbody.innerHTML =
+      '<tr><td colspan="22">या तारखेसाठी Bhavcopy डेटा उपलब्ध नाही.</td></tr>';
+    document.getElementById("status").innerText =
+      "एकूण Stocks: 0 | तारीख: " + safe(data.selectedDate);
+    return;
+  }
+
+  tbody.innerHTML = stocks.map(stock => {
+
+    const demand = getZone(zones, stock.Symbol, "DEMAND");
+    const supply = getZone(zones, stock.Symbol, "SUPPLY");
+
+    const fii = getFiiDii(fiiRows, "FII");
+    const dii = getFiiDii(fiiRows, "DII");
+
+    return `<tr>
+      <td>${safe(stock.Date)}</td>
+      <td>${safe(stock.Exchange)}</td>
+      <td>${safe(stock["Stock Name"])}</td>
+      <td>${safe(stock.Symbol)}</td>
+      <td>${safe(stock.Series)}</td>
+      <td>${safe(stock.Sector)}</td>
+      <td>${safe(stock["Market Cap"])}</td>
+      <td>${safe(stock.CMP || stock.Close)}</td>
+      <td>${safe(stock.Trend)}</td>
+      <td>${safe(stock.Open)}</td>
+      <td>${safe(stock.High)}</td>
+      <td>${safe(stock.Low)}</td>
+      <td>${safe(stock.Close)}</td>
+      <td>${safe(stock.Volume)}</td>
+      <td>${safe(stock["Deliverable Qty"])}</td>
+      <td>${safe(stock["Delivery %"])}</td>
+      <td>${safe(demand["Zone Date"])}</td>
+      <td>${safe(demand["Zone Low"])} - ${safe(demand["Zone High"])}</td>
+      <td>${safe(supply["Zone Date"])}</td>
+      <td>${safe(supply["Zone High"])} - ${safe(supply["Zone Low"])}</td>
+      <td>${safe(fii)}</td>
+      <td>${safe(dii)}</td>
+    </tr>`;
+
+  }).join("");
+
+  document.getElementById("status").innerText =
+    "एकूण Stocks: " + stocks.length +
+    " | तारीख: " + safe(data.selectedDate) +
+    " | Connection Successful";
+}
+
+function loadData() {
+
+  const status = document.getElementById("status");
+  const tbody = document.getElementById("stockData");
+
+  status.innerText = "Google Sheets मधून डेटा येत आहे...";
+  tbody.innerHTML =
+    '<tr><td colspan="22">Loading Data...</td></tr>';
+
+  const callbackName =
+    "stockCallback" + Date.now();
+
+  const script = document.createElement("script");
+
+  const timeout = setTimeout(() => {
+    cleanup();
+    status.innerText = "API Timeout. पुन्हा प्रयत्न करा.";
+    tbody.innerHTML =
+      '<tr><td colspan="22">Connection Timeout</td></tr>';
+  }, 30000);
+
+  function cleanup() {
+    clearTimeout(timeout);
+    delete window[callbackName];
+    script.remove();
+  }
+
+  window[callbackName] = function(data) {
+    cleanup();
+
+    try {
+      renderData(data);
+    } catch(error) {
+      status.innerText = "Data Error: " + error.message;
+    }
+  };
+
+  script.onerror = function() {
+    cleanup();
+    status.innerText = "Google Sheets Connection Error";
+  };
+
+  const selectedDate =
+    document.getElementById("date").value;
+
+  script.src =
+    API_URL +
+    "?action=data&callback=" + callbackName +
+    (selectedDate ? "&date=" + encodeURIComponent(selectedDate) : "");
+
+  document.body.appendChild(script);
+}
+
+window.onload = loadData;
+
+</script>
 </body>
 </html>
